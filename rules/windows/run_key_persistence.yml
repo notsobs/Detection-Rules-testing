@@ -1,0 +1,36 @@
+title: Startup Entry Pointing to a Script Host or User-Writable Folder
+id: 3cab9fdc-0855-4145-a678-3ada9c2ad8b1
+name: run_key_persistence
+status: experimental
+description: >-
+  A Run or RunOnce registry value was set to start a script host, or a program in a folder
+  any user can write to. Many normal programs add startup entries, so the rule looks at
+  what the entry starts and not only at the key.
+references:
+  - https://attack.mitre.org/techniques/T1547/001/
+  - https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys
+author: Omar (notsobs)
+date: 2026-12-25
+tags:
+  - attack.persistence
+  - attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  run_key:
+    TargetObject|contains:
+      - '\CurrentVersion\Run\'
+      - '\CurrentVersion\RunOnce\'
+  suspicious_value:
+    Details|contains:
+      - '\AppData\Roaming\'
+      - '\AppData\Local\Temp\'
+      - '\Users\Public\'
+      - 'powershell'
+      - 'wscript'
+      - 'mshta'
+  condition: run_key and suspicious_value
+falsepositives:
+  - Applications that install into AppData\Roaming and start at sign-in
+level: medium

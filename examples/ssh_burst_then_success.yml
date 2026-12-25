@@ -1,0 +1,92 @@
+# Synthetic auth.log lines in the Ubuntu 24.04 format. Addresses are private lab addresses.
+rule: ssh_burst_then_success
+cases:
+  - name: five failures, then a login
+    label: malicious
+    expect: match
+    why: The pattern left by a successful password guess.
+    events:
+      - "2026-11-09T19:38:10+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:14+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:18+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:22+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:26+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:40:09+00:00 ubuntu-server sshd[2211]: Accepted password for labadmin from 192.168.56.104 port 50122 ssh2"
+
+  - name: login first, failures afterwards
+    label: benign
+    expect: no_match
+    why: Order matters. My first Splunk query only counted both and would have fired here.
+    events:
+      - "2026-11-09T19:37:00+00:00 ubuntu-server sshd[2211]: Accepted password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:10+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:14+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:18+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:22+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:26+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+
+  - name: two typos, then a login
+    label: benign
+    expect: no_match
+    why: The most common thing in any auth log.
+    events:
+      - "2026-11-09T19:38:10+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:14+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:30+00:00 ubuntu-server sshd[2211]: Accepted password for labadmin from 192.168.56.104 port 50122 ssh2"
+
+  - name: login eleven minutes after the burst
+    label: benign
+    expect: no_match
+    why: Outside the ten-minute limit, so the two are not treated as related.
+    events:
+      - "2026-11-09T19:38:10+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:14+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:18+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:22+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:26+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:49:27+00:00 ubuntu-server sshd[2211]: Accepted password for labadmin from 192.168.56.104 port 50122 ssh2"
+
+  - name: failures and login belong to different accounts
+    label: benign
+    expect: no_match
+    why: Two people behind one address. One forgot a password and the other logged in.
+    events:
+      - "2026-11-09T19:38:10+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:14+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:18+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:22+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:26+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:40:09+00:00 ubuntu-server sshd[2211]: Accepted password for deploy from 192.168.56.104 port 50122 ssh2"
+
+  - name: login from a different address
+    label: benign
+    expect: no_match
+    why: Someone guesses from one address while the real user logs in from another.
+    events:
+      - "2026-11-09T19:38:10+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:14+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:18+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:22+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:26+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:40:09+00:00 ubuntu-server sshd[2211]: Accepted password for labadmin from 192.168.56.20 port 50122 ssh2"
+
+  - name: user finally remembers the password
+    label: benign
+    expect: match
+    why: Known false positive. The log looks the same as a guess, so ask the user.
+    events:
+      - "2026-11-09T08:50:00+00:00 ubuntu-server sshd[2211]: Failed password for omar from 192.168.56.20 port 50122 ssh2"
+      - "2026-11-09T08:51:00+00:00 ubuntu-server sshd[2211]: Failed password for omar from 192.168.56.20 port 50122 ssh2"
+      - "2026-11-09T08:52:00+00:00 ubuntu-server sshd[2211]: Failed password for omar from 192.168.56.20 port 50122 ssh2"
+      - "2026-11-09T08:53:00+00:00 ubuntu-server sshd[2211]: Failed password for omar from 192.168.56.20 port 50122 ssh2"
+      - "2026-11-09T08:54:00+00:00 ubuntu-server sshd[2211]: Failed password for omar from 192.168.56.20 port 50122 ssh2"
+      - "2026-11-09T08:55:30+00:00 ubuntu-server sshd[2211]: Accepted password for omar from 192.168.56.20 port 50122 ssh2"
+
+  - name: failures folded together by the logger
+    label: malicious
+    expect: no_match
+    why: Known miss. rsyslog can write repeated lines as one, so six failures arrive as two events.
+    events:
+      - "2026-11-09T19:38:10+00:00 ubuntu-server sshd[2211]: Failed password for labadmin from 192.168.56.104 port 50122 ssh2"
+      - "2026-11-09T19:38:26+00:00 ubuntu-server sshd[2211]: message repeated 5 times: [ Failed password for labadmin from 192.168.56.104 port 50122 ssh2]"
+      - "2026-11-09T19:40:09+00:00 ubuntu-server sshd[2211]: Accepted password for labadmin from 192.168.56.104 port 50122 ssh2"

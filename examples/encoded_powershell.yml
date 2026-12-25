@@ -1,0 +1,86 @@
+# Synthetic Sysmon-style events. Every encoded value decodes to: Write-Output "lab test"
+rule: encoded_powershell
+cases:
+  - name: short -enc flag started from cmd.exe
+    label: malicious
+    expect: match
+    why: The most common way to pass an encoded command.
+    events:
+      - timestamp: "2026-11-09T19:05:12+00:00"
+        Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        OriginalFileName: PowerShell.EXE
+        CommandLine: powershell.exe -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAiAGwAYQBiACAAdABlAHMAdAAiAA==
+        ParentImage: C:\Windows\System32\cmd.exe
+        User: LAB\analyst
+
+  - name: mixed case, slash instead of dash
+    label: malicious
+    expect: match
+    why: PowerShell accepts /EnC as well as -enc, in any letter case.
+    events:
+      - timestamp: "2026-11-09T19:06:00+00:00"
+        Image: C:\Windows\System32\WindowsPowerShell\v1.0\PowerShell.exe
+        OriginalFileName: PowerShell.EXE
+        CommandLine: POWERSHELL /EnC VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAiAGwAYQBiACAAdABlAHMAdAAiAA==
+        ParentImage: C:\Windows\explorer.exe
+        User: LAB\analyst
+
+  - name: renamed powershell.exe
+    label: malicious
+    expect: match
+    why: The file was renamed, but OriginalFileName still says what it is.
+    events:
+      - timestamp: "2026-11-09T19:07:00+00:00"
+        Image: C:\Users\analyst\Downloads\notes.exe
+        OriginalFileName: PowerShell.EXE
+        CommandLine: notes.exe -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAiAGwAYQBiACAAdABlAHMAdAAiAA==
+        ParentImage: C:\Windows\explorer.exe
+        User: LAB\analyst
+
+  - name: script that sets a text encoding
+    label: benign
+    expect: no_match
+    why: -Encoding starts with the same letters as -EncodedCommand but only sets a file format.
+    events:
+      - timestamp: "2026-11-09T09:00:00+00:00"
+        Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        OriginalFileName: PowerShell.EXE
+        CommandLine: powershell.exe -Command "Get-Content C:\Reports\today.txt -Encoding utf8"
+        ParentImage: C:\Windows\explorer.exe
+        User: LAB\analyst
+
+  - name: another program with an -e option
+    label: benign
+    expect: no_match
+    why: Many tools have a -e option. Only PowerShell matters here.
+    events:
+      - timestamp: "2026-11-09T09:05:00+00:00"
+        Image: C:\Program Files\nodejs\node.exe
+        OriginalFileName: node.exe
+        CommandLine: node.exe -e "console.log('build ok')"
+        ParentImage: C:\Windows\System32\cmd.exe
+        User: LAB\analyst
+
+  - name: deployment tool running an encoded script
+    label: benign
+    expect: match
+    why: Known false positive. Deployment tools use the same flag, so check the parent process and decode the command.
+    events:
+      - timestamp: "2026-11-09T02:00:00+00:00"
+        Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        OriginalFileName: PowerShell.EXE
+        CommandLine: powershell.exe -NonInteractive -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAiAGwAYQBiACAAdABlAHMAdAAiAA==
+        ParentImage: C:\Program Files\LabDeploy\agent.exe
+        User: NT AUTHORITY\SYSTEM
+
+  - name: script decoded inside PowerShell
+    label: malicious
+    expect: no_match
+    why: Known miss. FromBase64String decodes the script without the flag. Script block logging would be needed to see it.
+    events:
+      - timestamp: "2026-11-09T19:08:00+00:00"
+        Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        OriginalFileName: PowerShell.EXE
+        CommandLine: powershell.exe -Command "$t=[Convert]::FromBase64String('bGFiIHRlc3Q='); Write-Output $t"
+        ParentImage: C:\Windows\System32\cmd.exe
+        User: LAB\analyst

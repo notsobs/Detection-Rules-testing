@@ -1,0 +1,8 @@
+index=ssh_lab ("Failed password for" OR "Accepted password for")
+| eval outcome=if(like(_raw, "%Accepted password for%"), "success", "failure")
+| sort 0 _time
+| streamstats time_window=10m count(eval(outcome="failure")) as failures by src_ip user
+| eval burst_time=if(outcome="failure" AND failures>=5, _time, null())
+| streamstats current=f last(burst_time) as last_burst by src_ip user
+| where outcome="success" AND _time>last_burst AND _time-last_burst<=600
+| table _time src_ip user failures last_burst

@@ -1,0 +1,37 @@
+title: Scheduled Task Created to Run From a User-Writable Folder
+id: dab6aa63-260e-4709-996e-d10215cd7011
+name: scheduled_task_user_path
+status: experimental
+description: >-
+  schtasks.exe created a task that points at a folder any user can write to. Installed
+  software normally runs from Program Files, so a task in Temp, AppData or Public is
+  worth a look.
+references:
+  - https://attack.mitre.org/techniques/T1053/005/
+  - https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-create
+author: Omar (notsobs)
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  process:
+    - Image|endswith: '\schtasks.exe'
+    - OriginalFileName: 'schtasks.exe'
+  create:
+    CommandLine|windash|contains: ' -create'
+  user_path:
+    CommandLine|contains:
+      - '\AppData\'
+      - '\Windows\Temp\'
+      - '\Users\Public\'
+      - '%TEMP%'
+      - '%APPDATA%'
+  condition: process and create and user_path
+falsepositives:
+  - Per-user applications that install into AppData and schedule their own updater
+level: medium

@@ -1,0 +1,2 @@
+All rules are valid.
+exit code: 0

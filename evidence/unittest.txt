@@ -1,0 +1,33 @@
+test_committed_queries_are_current (test_convert.Convert.test_committed_queries_are_current) ... ok
+test_handwritten_query_is_never_generated_or_overwritten (test_convert.Convert.test_handwritten_query_is_never_generated_or_overwritten) ... ok
+test_handwritten_query_uses_the_rule_numbers (test_convert.Convert.test_handwritten_query_uses_the_rule_numbers) ... ok
+test_missing_query_file_is_reported (test_convert.Convert.test_missing_query_file_is_reported) ... ok
+test_queries_name_their_index_and_source (test_convert.Convert.test_queries_name_their_index_and_source) ... ok
+test_rule_change_makes_the_committed_query_stale (test_convert.Convert.test_rule_change_makes_the_committed_query_stale) ... ok
+test_spraying_uses_a_sliding_window (test_convert.Convert.test_spraying_uses_a_sliding_window) ... ok
+test_failed_login_fields (test_events.ParseSshd.test_failed_login_fields) ... ok
+test_invalid_user_prefix_is_not_part_of_the_name (test_events.ParseSshd.test_invalid_user_prefix_is_not_part_of_the_name) ... ok
+test_line_without_utc_offset_is_rejected (test_events.ParseSshd.test_line_without_utc_offset_is_rejected) ... ok
+test_openssh_session_process_name (test_events.ParseSshd.test_openssh_session_process_name) ... ok
+test_unrelated_line_keeps_empty_login_fields (test_events.ParseSshd.test_unrelated_line_keeps_empty_login_fields) ... ok
+test_username_cannot_spoof_the_source_address (test_events.ParseSshd.test_username_cannot_spoof_the_source_address) ... ok
+test_missing_field_is_none (test_events.PrepareWindowsEvents.test_missing_field_is_none) ... ok
+test_unknown_field_is_rejected (test_events.PrepareWindowsEvents.test_unknown_field_is_rejected) ... ok
+test_each_deliberate_break_is_caught (test_regressions.Regressions.test_each_deliberate_break_is_caught) ... ok
+test_correlation_window_is_inclusive_at_ten_minutes (test_rules.Behaviour.test_correlation_window_is_inclusive_at_ten_minutes) ... ok
+test_every_case_behaves_as_expected (test_rules.Behaviour.test_every_case_behaves_as_expected) ... ok
+test_every_rule_has_a_caught_attack_and_a_quiet_benign_case (test_rules.Behaviour.test_every_rule_has_a_caught_attack_and_a_quiet_benign_case) ... ok
+test_misspelled_field_is_an_error_not_a_silent_miss (test_rules.Behaviour.test_misspelled_field_is_an_error_not_a_silent_miss) ... ok
+test_broken_yaml (test_validate.Validate.test_broken_yaml) ... ok
+test_condition_naming_a_missing_selection (test_validate.Validate.test_condition_naming_a_missing_selection) ... ok
+test_detection_without_example_events (test_validate.Validate.test_detection_without_example_events) ... ok
+test_duplicate_id (test_validate.Validate.test_duplicate_id) ... ok
+test_missing_attack_technique (test_validate.Validate.test_missing_attack_technique) ... ok
+test_missing_false_positive_notes (test_validate.Validate.test_missing_false_positive_notes) ... ok
+test_shipped_rules_are_valid (test_validate.Validate.test_shipped_rules_are_valid) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 1.449s
+
+OK
+exit code: 0

@@ -1,0 +1,74 @@
+# Synthetic Sysmon-style events. The task names and programs do not exist.
+rule: scheduled_task_user_path
+cases:
+  - name: task running a program from Public
+    label: malicious
+    expect: match
+    why: Every user can write to C:\Users\Public, and software is not normally installed there.
+    events:
+      - timestamp: "2026-11-09T19:15:00+00:00"
+        Image: C:\Windows\System32\schtasks.exe
+        OriginalFileName: schtasks.exe
+        CommandLine: schtasks /create /tn "LabUpdate" /tr C:\Users\Public\labmarker.exe /sc minute /mo 5
+        ParentImage: C:\Windows\System32\cmd.exe
+        User: LAB\analyst
+
+  - name: task running a script from the user's Temp folder
+    label: malicious
+    expect: match
+    why: Temp is a common place to drop a file. This one also uses -Create instead of /create.
+    events:
+      - timestamp: "2026-11-09T19:16:00+00:00"
+        Image: C:\Windows\System32\schtasks.exe
+        OriginalFileName: schtasks.exe
+        CommandLine: schtasks.exe -Create -TN LabSync -TR "wscript C:\Users\analyst\AppData\Local\Temp\labmarker.vbs" -SC ONLOGON
+        ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        User: LAB\analyst
+
+  - name: backup task from Program Files
+    label: benign
+    expect: no_match
+    why: A normal admin task that runs installed software.
+    events:
+      - timestamp: "2026-11-09T09:20:00+00:00"
+        Image: C:\Windows\System32\schtasks.exe
+        OriginalFileName: schtasks.exe
+        CommandLine: schtasks /create /tn "Nightly backup" /tr "C:\Program Files\LabBackup\backup.exe" /sc daily /st 02:00
+        ParentImage: C:\Windows\System32\cmd.exe
+        User: LAB\admin
+
+  - name: deleting an old task and logging to Temp
+    label: benign
+    expect: no_match
+    why: Temp appears in the command, but no task is created.
+    events:
+      - timestamp: "2026-11-09T09:25:00+00:00"
+        Image: C:\Windows\System32\schtasks.exe
+        OriginalFileName: schtasks.exe
+        CommandLine: schtasks /delete /tn "\Cleanup C:\Windows\Temp\old" /f
+        ParentImage: C:\Windows\System32\cmd.exe
+        User: LAB\admin
+
+  - name: per-user app scheduling its updater
+    label: benign
+    expect: match
+    why: Known false positive. Some apps install into AppData. Check the signer and whether the app is expected.
+    events:
+      - timestamp: "2026-11-09T10:00:00+00:00"
+        Image: C:\Windows\System32\schtasks.exe
+        OriginalFileName: schtasks.exe
+        CommandLine: schtasks /create /tn "LabChat Update" /tr "C:\Users\analyst\AppData\Local\LabChat\update.exe" /sc daily
+        ParentImage: C:\Users\analyst\AppData\Local\LabChat\setup.exe
+        User: LAB\analyst
+
+  - name: task created with the PowerShell cmdlet
+    label: malicious
+    expect: no_match
+    why: Known miss. Register-ScheduledTask never starts schtasks.exe. Windows Security event 4698 would show it.
+    events:
+      - timestamp: "2026-11-09T19:18:00+00:00"
+        Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+        OriginalFileName: PowerShell.EXE
+        CommandLine: powershell.exe -File C:\Users\Public\register-task.ps1
+        ParentImage: C:\Windows\System32\cmd.exe
+        User: LAB\analyst

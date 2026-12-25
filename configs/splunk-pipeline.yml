@@ -1,0 +1,33 @@
+# Tells the converter where each kind of event lives in Splunk.
+# The index and source names are lab assumptions. Check them before using the queries.
+name: Lab Splunk locations
+priority: 20
+transformations:
+  - id: sshd_location
+    type: add_condition
+    conditions:
+      index: ssh_lab
+    rule_conditions:
+      - type: logsource
+        product: linux
+        service: sshd
+  - id: sysmon_process_creation
+    type: add_condition
+    conditions:
+      index: windows_lab
+      source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+      EventCode: 1
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: process_creation
+  - id: sysmon_registry_set
+    type: add_condition
+    conditions:
+      index: windows_lab
+      source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+      EventCode: 13
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: registry_set

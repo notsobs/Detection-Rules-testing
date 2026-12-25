@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local runs (committed evidence lives in evidence/)
+out/
+
+# Real data and secrets never belong here
+*.pcap
+*.pcapng
+*.evtx
+.env
+secrets/

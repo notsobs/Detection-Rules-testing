@@ -1,0 +1,68 @@
+# Synthetic Sysmon-style registry events. The SIDs and programs are made up.
+rule: run_key_persistence
+cases:
+  - name: Run value starting PowerShell
+    label: malicious
+    expect: match
+    why: A script host in a startup entry is unusual for installed software.
+    events:
+      - timestamp: "2026-11-09T19:30:00+00:00"
+        Image: C:\Windows\System32\reg.exe
+        TargetObject: HKU\S-1-5-21-1000-1000-1000-1001\Software\Microsoft\Windows\CurrentVersion\Run\LabMarker
+        Details: powershell.exe -WindowStyle Hidden -File C:\Lab\marker.ps1
+        User: LAB\analyst
+
+  - name: RunOnce value starting a program from Public
+    label: malicious
+    expect: match
+    why: RunOnce works like Run but only fires once, so it is easy to forget in a rule.
+    events:
+      - timestamp: "2026-11-09T19:31:00+00:00"
+        Image: C:\Windows\regedit.exe
+        TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce\LabMarker
+        Details: C:\Users\Public\labmarker.exe
+        User: LAB\analyst
+
+  - name: OneDrive startup entry
+    label: benign
+    expect: no_match
+    why: OneDrive starts from AppData\Local\Microsoft, which the rule leaves out on purpose.
+    events:
+      - timestamp: "2026-11-09T08:00:00+00:00"
+        Image: C:\Users\analyst\AppData\Local\Microsoft\OneDrive\OneDrive.exe
+        TargetObject: HKU\S-1-5-21-1000-1000-1000-1001\Software\Microsoft\Windows\CurrentVersion\Run\OneDrive
+        Details: '"C:\Users\analyst\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background'
+        User: LAB\analyst
+
+  - name: file association that mentions PowerShell
+    label: benign
+    expect: no_match
+    why: The value contains powershell, but this key does not start anything at sign-in.
+    events:
+      - timestamp: "2026-11-09T08:05:00+00:00"
+        Image: C:\Windows\System32\msiexec.exe
+        TargetObject: HKLM\SOFTWARE\Classes\Microsoft.PowerShellScript.1\Shell\Open\Command\(Default)
+        Details: '"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" "%1"'
+        User: NT AUTHORITY\SYSTEM
+
+  - name: music app that lives in AppData\Roaming
+    label: benign
+    expect: match
+    why: Known false positive. Some real apps start from Roaming. Check the signer and the file's age.
+    events:
+      - timestamp: "2026-11-09T08:10:00+00:00"
+        Image: C:\Users\analyst\AppData\Roaming\LabMusic\LabMusic.exe
+        TargetObject: HKU\S-1-5-21-1000-1000-1000-1001\Software\Microsoft\Windows\CurrentVersion\Run\LabMusic
+        Details: C:\Users\analyst\AppData\Roaming\LabMusic\LabMusic.exe --autostart
+        User: LAB\analyst
+
+  - name: program dropped in ProgramData
+    label: malicious
+    expect: no_match
+    why: Known miss. ProgramData can be writable too, but too many normal apps start from there to include it untuned.
+    events:
+      - timestamp: "2026-11-09T19:33:00+00:00"
+        Image: C:\Windows\System32\reg.exe
+        TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\LabHelper
+        Details: C:\ProgramData\LabHelper\labmarker.exe
+        User: LAB\analyst

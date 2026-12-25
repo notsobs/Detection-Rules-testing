@@ -1,0 +1,49 @@
+title: SSH Failure Burst Against One Account
+id: cb487754-be3d-48b4-b585-33a9aa30cd43
+name: ssh_failure_burst
+status: experimental
+description: Five failed passwords for one account from one address within ten minutes. First half of the rule below.
+author: Omar (notsobs)
+date: 2026-12-25
+correlation:
+  type: event_count
+  rules:
+    - ssh_failed_password
+  group-by:
+    - src_ip
+    - user
+  timespan: 10m
+  condition:
+    gte: 5
+level: low
+---
+title: SSH Login Succeeded After a Burst of Failures
+id: 49c8abb1-e475-468d-84ee-b04fba53e793
+name: ssh_burst_then_success
+status: experimental
+description: >-
+  Five failed passwords for one account from one address, followed by a successful login for
+  the same account and address within ten minutes. A strong lead, not proof that the
+  password was guessed.
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+author: Omar (notsobs)
+date: 2026-12-25
+tags:
+  - attack.credential-access
+  - attack.initial-access
+  - attack.t1110.001
+  - attack.t1078
+correlation:
+  type: temporal_ordered
+  rules:
+    - ssh_failure_burst
+    - ssh_accepted_password
+  group-by:
+    - src_ip
+    - user
+  timespan: 10m
+falsepositives:
+  - Someone who mistypes or misremembers a password many times and then gets it right
+  - A script retrying an old password until a person fixes it
+level: high

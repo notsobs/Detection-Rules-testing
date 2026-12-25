@@ -1,0 +1,47 @@
+
+encoded_powershell
+  ok    caught                short -enc flag started from cmd.exe
+  ok    caught                mixed case, slash instead of dash
+  ok    caught                renamed powershell.exe
+  ok    quiet                 script that sets a text encoding
+  ok    quiet                 another program with an -e option
+  ok    known false positive  deployment tool running an encoded script
+  ok    known miss            script decoded inside PowerShell
+
+run_key_persistence
+  ok    caught                Run value starting PowerShell
+  ok    caught                RunOnce value starting a program from Public
+  ok    quiet                 OneDrive startup entry
+  ok    quiet                 file association that mentions PowerShell
+  ok    known false positive  music app that lives in AppData\Roaming
+  ok    known miss            program dropped in ProgramData
+
+scheduled_task_user_path
+  ok    caught                task running a program from Public
+  ok    caught                task running a script from the user's Temp folder
+  ok    quiet                 backup task from Program Files
+  ok    quiet                 deleting an old task and logging to Temp
+  ok    known false positive  per-user app scheduling its updater
+  ok    known miss            task created with the PowerShell cmdlet
+
+ssh_burst_then_success
+  ok    caught                five failures, then a login
+  ok    quiet                 login first, failures afterwards
+  ok    quiet                 two typos, then a login
+  ok    quiet                 login eleven minutes after the burst
+  ok    quiet                 failures and login belong to different accounts
+  ok    quiet                 login from a different address
+  ok    known false positive  user finally remembers the password
+  ok    known miss            failures folded together by the logger
+
+ssh_password_spraying
+  ok    caught                one address tries five accounts
+  ok    caught                spray that crosses a ten-minute clock boundary
+  ok    quiet                 many attempts on one account
+  ok    quiet                 four accounts from one address
+  ok    quiet                 typos spread over a working hour
+  ok    known false positive  classroom behind one shared address
+  ok    known miss            slow spray, one account every fifteen minutes
+
+34 cases, 0 not as expected. Synthetic events, evaluated in SQLite, not in Splunk.
+exit code: 0

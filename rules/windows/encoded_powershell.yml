@@ -1,0 +1,42 @@
+title: PowerShell Started With an Encoded Command
+id: f272aaec-67f9-4472-be05-20a52a459e95
+name: encoded_powershell
+status: experimental
+description: >-
+  PowerShell was started with a Base64-encoded command. Encoding hides the script from
+  anyone reading the process list, but administration tools use it too, so decode the
+  command before deciding anything.
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe
+author: Omar (notsobs)
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.t1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  process:
+    - Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    - OriginalFileName:
+      - 'PowerShell.EXE'
+      - 'pwsh.dll'
+  # PowerShell accepts any shortened form of -EncodedCommand. The list stops short of
+  # "-enco" as a prefix because that would also match "-Encoding utf8".
+  flag:
+    CommandLine|windash|contains:
+      - ' -e '
+      - ' -ec '
+      - ' -en '
+      - ' -enc '
+      - ' -enco '
+      - ' -encod '
+      - ' -encode'
+  condition: process and flag
+falsepositives:
+  - Deployment and configuration tools that wrap their scripts in -EncodedCommand
+level: medium
